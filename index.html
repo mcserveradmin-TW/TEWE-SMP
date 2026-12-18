@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEWE_SMP — Survival RPG</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#101811;--panel:#1d2b20;--panel2:#26382a;--line:#526b50;--green:#78c45a;--gold:#e8c875;--text:#f2f2e8;--muted:#b8c5b5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#0b130de8,#0b130df2),repeating-linear-gradient(45deg,#2b432d 0 2px,transparent 2px 26px);color:var(--text);font:15px system-ui,Arial}
+header{padding:15px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#101811ed;border-bottom:1px solid #ffffff20;position:sticky;top:0;z-index:5}
+.brand{font-weight:1000;letter-spacing:2px;color:var(--gold);font-size:1.2rem}.brand span{color:var(--green)}nav{display:flex;gap:7px;flex-wrap:wrap}
+button{border:0;border-radius:7px;padding:10px 14px;background:var(--green);color:#10200f;font-weight:800;cursor:pointer}button.ghost{background:#344638;color:var(--text)}button:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1050px;margin:auto;padding:28px 18px 65px}.hero{text-align:center;padding:65px 15px;background:radial-gradient(ellipse,#385e3aaa,transparent 70%)}.hero h1{font-size:clamp(3rem,9vw,6rem);margin:12px 0;color:#f3e8c9;text-shadow:5px 5px #263b27;line-height:1}.hero p{color:#d0d9ce;max-width:620px;margin:0 auto 22px}.eyebrow{color:#b9e89c;letter-spacing:3px;font-size:.78rem}
+h2{margin:0 0 7px;font-size:1.8rem}.sub,.muted{color:var(--muted)}.sub{margin:0 0 20px}.muted{font-size:.88rem}
+.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid #8bb77a44;border-radius:13px;padding:22px;box-shadow:0 12px 30px #0003}.section{margin-top:25px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.full{grid-column:1/-1}
+label{display:block;font-weight:700;margin:0 0 7px}input,select{width:100%;padding:12px;border:1px solid #627665;border-radius:7px;background:#111d14;color:var(--text);font:inherit;margin-bottom:14px}
+.hidden{display:none!important}.notice{padding:12px 14px;background:#203f27;border:1px solid #5f9a57;border-radius:8px;margin:12px 0;display:none}.notice.show{display:block}.notice.error{background:#492321;border-color:#a75a50}
+.list{display:grid;gap:10px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;background:#142118;border:1px solid #405640;border-radius:8px;flex-wrap:wrap}.badge{display:inline-block;padding:4px 9px;border-radius:99px;background:#39563a;color:#d8f1c8;font-size:.78rem;font-weight:800}.badge.pending{background:#665321;color:#ffedb0}.badge.rejected{background:#65312e;color:#ffd0c9}.actions{display:flex;gap:7px;flex-wrap:wrap}.small{padding:7px 10px;font-size:.8rem}
+footer{text-align:center;padding:24px;color:#9ead9d;border-top:1px solid #ffffff18}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:1}.hero{padding:48px 12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">TEWE<span>_SMP</span></div><nav>
+<button class="ghost" onclick="view('home')">Home</button><button class="ghost" onclick="view('players')">Pemain</button><button class="ghost" onclick="view('guilds')">Guild</button><button class="ghost" onclick="view('register')">Daftar</button><button class="ghost" onclick="view('admin')">Admin</button>
+</nav></header>
+<section class="hero" id="hero"><div class="eyebrow">YOUR WORLD · YOUR STORY</div><h1>TEWE_SMP</h1><p>Bangun dunia, temukan sekutu, bentuk guild, dan tulis kisah petualanganmu sendiri.</p><button onclick="view('register')">DAFTAR PEMAIN</button></section>
+<main>
+<section id="home" class="page"><div class="card"><h2>Selamat datang di TEWE_SMP</h2><p class="sub">Portal komunitas untuk pemain Minecraft Java dan Bedrock.</p><p class="muted">Daftar dengan nama tampilan, username Minecraft, dan platform. Pendaftaran akan diperiksa admin sebelum nama muncul di daftar publik.</p><button onclick="view('register')">Daftar Pemain</button></div></section>
+<section id="register" class="page hidden">
+ <h2>Daftar Pemain</h2><p class="sub">Isi data pemain. Pendaftaran akan berstatus Menunggu sampai diperiksa admin.</p>
+ <div class="card">
+  <label>Nama tampilan</label><input id="displayName" maxlength="40" placeholder="Nama panggilan yang ingin ditampilkan">
+  <label>Username Minecraft</label><input id="mcUsername" maxlength="32" placeholder="Username in-game">
+  <label>Platform</label><select id="platform" onchange="toggleDevice()"><option value="Java Edition">Java Edition</option><option value="Bedrock Edition">Bedrock Edition</option></select>
+  <div id="deviceWrap" class="hidden"><label>Perangkat Bedrock</label><select id="device"><option value="">Pilih perangkat</option><option>MCPE / Mobile</option><option>PlayStation</option><option>Xbox</option><option>Nintendo Switch</option></select></div>
+  <button id="registerBtn" onclick="registerPlayer()">Kirim Pendaftaran</button><div id="registerNotice" class="notice"></div>
+  <p class="muted">Gunakan nama panggilan, bukan nama lengkap atau data pribadi sensitif. Username Minecraft belum diverifikasi kepemilikannya. Setelah mengirim, simpan sesi browser ini agar status pendaftaran dapat dicek dari perangkat yang sama.</p>
+ </div>
+</section>
+<section id="players" class="page hidden">
+ <h2>Daftar Pemain TEWE_SMP</h2><p class="sub">Hanya pemain yang pendaftarannya sudah diterima yang ditampilkan di sini.</p>
+ <div class="card"><div class="row"><b id="playerCount">Memuat pemain...</b><button class="ghost" onclick="loadPlayers()">Perbarui</button></div><div id="playerList" class="list section"><p class="muted">Memuat daftar pemain...</p></div></div>
+</section>
+<section id="guilds" class="page hidden">
+ <h2>Guild Hall</h2><p class="sub">Buat guild baru atau bergabung dengan guild yang tersedia.</p>
+ <div class="card section"><h3>Buat Guild</h3><div class="grid"><div><label>Nama guild</label><input id="guildName" maxlength="30" placeholder="Nama guild"></div><div><label>Lambang</label><select id="guildEmblem"><option>⚔️</option><option>🛡️</option><option>🐉</option><option>🌲</option><option>🔥</option><option>🌙</option><option>💎</option><option>🦅</option></select></div></div><button onclick="createGuild()">Buat guild (kamu menjadi Master)</button><div id="guildNotice" class="notice"></div></div>
+ <div class="section"><h3>Guild yang tersedia</h3><div id="guildList" class="list"><p class="muted">Memuat guild...</p></div></div>
+</section>
+<section id="admin" class="page hidden">
+ <h2>Admin TEWE_SMP</h2><p class="sub">Masuk menggunakan akun admin Supabase. Halaman ini tidak memberi akses admin hanya karena tombolnya terlihat.</p>
+ <div class="card" id="adminLogin">
+  <label>Email admin</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email akun admin">
+  <label>Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password akun admin">
+  <button onclick="adminLogin()">Masuk Admin</button><div id="adminNotice" class="notice"></div>
+ </div>
+ <div id="adminPanel" class="hidden section">
+  <div class="row"><b>Panel pendaftar</b><button class="ghost" onclick="adminLogout()">Keluar</button></div>
+  <p class="muted">Status pendaftaran dan whitelist dikelola terpisah. Mengaktifkan whitelist di dashboard hanya memperbarui catatan website; kamu tetap perlu memasukkan username ke whitelist server Paper secara manual.</p>
+  <div id="adminList" class="list section">Memuat data...</div>
+  <div class="section">
+   <h3>Kelola Guild</h3>
+   <p class="muted">Admin dapat mengubah nama/lambang, mengeluarkan anggota, dan menghapus guild.</p>
+   <div id="adminGuildList" class="list">Memuat guild...</div>
+  </div>
+ </div>
+</section>
+</main><footer>© 2026 TEWE_SMP · Survival RPG Community</footer>
+<script>
+/* Isi dengan Project URL dan Publishable Key. Jangan gunakan Secret/service_role key. */
+const SUPABASE_URL = "https://dmwdbzifbimfqmvwlfmy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_nlweQswXWSVYpHEjehq0AA_Pr0YIXje";
+let sb=null,currentUser=null;
+const $=id=>document.getElementById(id);
+const configured=()=>SUPABASE_URL.startsWith("https://")&&!SUPABASE_URL.includes("ISI_")&&!SUPABASE_ANON_KEY.includes("ISI_");
+if(configured()&&window.supabase)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+function view(n){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(n).classList.remove('hidden');$('hero').classList.toggle('hidden',n!=='home');if(n==='players')loadPlayers();if(n==='guilds')loadGuilds();if(n==='admin')checkAdmin();window.scrollTo({top:0,behavior:'smooth'})}
+function notice(id,msg,error=false){let n=$(id);n.textContent=msg;n.className='notice show'+(error?' error':'')}
+function toggleDevice(){$('deviceWrap').classList.toggle('hidden',$('platform').value!=='Bedrock Edition')}
+async function registerPlayer(){
+ if(!sb)return notice('registerNotice','Supabase belum dikonfigurasi.',true);
+ const meta={display_name:$('displayName').value.trim(),minecraft_username:$('mcUsername').value.trim(),platform:$('platform').value,device:$('platform').value==='Bedrock Edition'?$('device').value:''};
+ if(meta.display_name.length<2)return notice('registerNotice','Nama tampilan minimal 2 karakter.',true);
+ if(!/^[A-Za-z0-9_]{3,32}$/.test(meta.minecraft_username))return notice('registerNotice','Username Minecraft harus 3–32 karakter, hanya huruf, angka, dan garis bawah.',true);
+ if(meta.platform==='Bedrock Edition'&&!meta.device)return notice('registerNotice','Pilih perangkat Bedrock kamu.',true);
+ $('registerBtn').disabled=true;
+ try{
+  const {data,error}=await sb.auth.signInAnonymously({options:{data:meta}});
+  if(error)throw error;
+  currentUser=data.user;
+  notice('registerNotice','Pendaftaran berhasil dikirim dan berstatus MENUNGGU pemeriksaan admin. Simpan sesi browser ini.');
+  $('displayName').value='';$('mcUsername').value='';$('device').value='';$('platform').value='Java Edition';toggleDevice();
+ }catch(e){notice('registerNotice',e.message+' Pastikan Anonymous Sign-Ins diaktifkan di Supabase.',true)}
+ finally{$('registerBtn').disabled=false}
+}
+async function loadPlayers(){
+ if(!sb){$('playerCount').textContent='Supabase belum terhubung';return}
+ const {data,error}=await sb.from('public_profiles').select('display_name,minecraft_username,platform,device,created_at').order('created_at',{ascending:false});
+ if(error){$('playerCount').textContent='Gagal memuat pemain';$('playerList').textContent=error.message;return}
+ $('playerCount').textContent=data.length+' pemain diterima';
+ $('playerList').innerHTML=data.length?data.map(p=>`<div class="row"><div><b>${esc(p.display_name)}</b><div class="muted">@${esc(p.minecraft_username)}</div></div><span class="badge">${esc(p.platform)}${p.device?' · '+esc(p.device):''}</span></div>`).join(''):'<p class="muted">Belum ada pemain yang diterima.</p>';
+}
+async function createGuild(){
+ if(!sb)return notice('guildNotice','Hubungkan Supabase terlebih dahulu.',true);
+ const {data}=await sb.auth.getSession();if(!data.session)return notice('guildNotice','Daftar/login pemain terlebih dahulu.',true);
+ let name=$('guildName').value.trim();if(!name)return notice('guildNotice','Nama guild wajib diisi.',true);
+ try{const {error}=await sb.rpc('create_guild',{p_name:name,p_emblem:$('guildEmblem').value});if(error)throw error;$('guildName').value='';notice('guildNotice','Guild berhasil dibuat. Kamu otomatis menjadi Master!');loadGuilds()}catch(e){notice('guildNotice',e.message,true)}
+}
+async function joinGuild(id){const {data}=await sb.auth.getSession();if(!data.session)return alert('Daftar pemain terlebih dahulu.');try{const {error}=await sb.rpc('join_guild',{p_guild_id:id});if(error)throw error;alert('Berhasil bergabung dengan guild!');loadGuilds()}catch(e){alert(e.message)}}
+async function loadGuilds(){
+ if(!sb){$('guildList').innerHTML='<p class="muted">Supabase belum dikonfigurasi.</p>';return}
+ const {data:{session}}=await sb.auth.getSession();
+ const uid=session?.user?.id;
+ const {data,error}=await sb.from('guilds').select('id,name,emblem,created_at,guild_members(user_id,rank)').order('created_at',{ascending:false});
+ if(error){$('guildList').textContent=error.message;return}
+ $('guildList').innerHTML=data.length?data.map(g=>{
+  const members=g.guild_members||[];
+  const myRank=members.find(m=>m.user_id===uid)?.rank;
+  const canManage=myRank==='master';
+  const memberRows=canManage?`<div class="section"><b>Anggota guild</b>${members.map(m=>`<div class="row"><span class="muted">${m.rank==='master'?'👑 Master':'Member'} · ${esc(m.user_id===uid?'Kamu':m.user_id.slice(0,8)+'…')}</span>${m.rank!=='master'?`<button class="small ghost" onclick="removeGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}</div>`).join('')}</div>`:'';
+  const manage=canManage?`<div class="actions section"><button class="small" onclick="editGuild('${g.id}','${esc(g.name)}','${esc(g.emblem||'⚔️')}')">Edit Guild</button><button class="small ghost" onclick="toggleGuildMembers('${g.id}')">Kelola Anggota</button></div><div id="members-${g.id}" class="hidden">${memberRows}</div>`:'';
+  return `<div class="card"><div class="row"><div><b>${esc(g.emblem||'⚔️')} ${esc(g.name)}</b><p class="muted">${members.length} anggota ${canManage?'· Kamu Master':''}</p></div><button onclick="joinGuild('${g.id}')">Gabung</button></div>${manage}</div>`;
+ }).join(''):'<p class="muted">Belum ada guild.</p>';
+}
+async function editGuild(id,oldName,oldEmblem){
+ const name=prompt('Nama guild baru:',oldName);if(name===null)return;
+ const clean=name.trim();if(clean.length<2||clean.length>30)return alert('Nama guild harus 2–30 karakter.');
+ const emblem=prompt('Lambang guild (emoji):',oldEmblem);if(emblem===null)return;
+ try{const {error}=await sb.rpc('tewe_update_guild',{p_guild_id:id,p_name:clean,p_emblem:emblem.trim()||'⚔️'});if(error)throw error;alert('Guild berhasil diperbarui.');await loadGuilds();}catch(e){alert('Gagal mengubah guild: '+e.message)}
+}
+function toggleGuildMembers(id){$('members-'+id).classList.toggle('hidden')}
+async function removeGuildMember(guildId,userId){
+ if(!confirm('Keluarkan anggota ini dari guild?'))return;
+ try{const {error}=await sb.rpc('tewe_remove_guild_member',{p_guild_id:guildId,p_user_id:userId});if(error)throw error;alert('Anggota berhasil dikeluarkan.');await loadGuilds();}catch(e){alert('Gagal mengeluarkan anggota: '+e.message)}
+}
+async function loadAdminGuilds(){
+ const box=$('adminGuildList');if(!box)return;
+ const {data,error}=await sb.from('guilds').select('id,name,emblem,guild_members(user_id,rank)').order('name');
+ if(error){box.textContent='Gagal memuat guild: '+error.message;return}
+ box.innerHTML=data.length?data.map(g=>`<div class="card"><div class="row"><div><b>${esc(g.emblem||'⚔️')} ${esc(g.name)}</b><div class="muted">${g.guild_members?.length||0} anggota</div></div><div class="actions"><button class="small" onclick="editGuild('${g.id}','${esc(g.name)}','${esc(g.emblem||'⚔️')}')">Edit</button><button class="small ghost" onclick="adminGuildMembers('${g.id}')">Anggota</button><button class="small" style="background:#a94b43;color:white" onclick="adminDeleteGuild('${g.id}','${esc(g.name)}')">Hapus</button></div></div><div id="admin-members-${g.id}" class="hidden section">${(g.guild_members||[]).map(m=>`<div class="row"><span class="muted">${m.rank==='master'?'👑 Master':'Member'} · ${esc(m.user_id.slice(0,8))}…</span>${m.rank!=='master'?`<button class="small ghost" onclick="adminRemoveGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}</div>`).join('')}</div></div>`).join(''):'<p class="muted">Belum ada guild.</p>';
+}
+function adminGuildMembers(id){$('admin-members-'+id).classList.toggle('hidden')}
+async function adminRemoveGuildMember(guildId,userId){
+ if(!confirm('Keluarkan pemain ini dari guild?'))return;
+ try{const {error}=await sb.rpc('tewe_remove_guild_member',{p_guild_id:guildId,p_user_id:userId});if(error)throw error;alert('Anggota berhasil dikeluarkan.');await loadAdminGuilds();await loadGuilds();}catch(e){alert(e.message)}
+}
+async function adminDeleteGuild(id,name){
+ if(!confirm(`Hapus guild "${name}" beserta seluruh data keanggotaannya? Tindakan ini tidak dapat dibatalkan.`))return;
+ try{const {error}=await sb.rpc('tewe_delete_guild',{p_guild_id:id});if(error)throw error;alert('Guild berhasil dihapus.');await loadAdminGuilds();await loadGuilds();}catch(e){alert('Gagal menghapus guild: '+e.message)}
+}
+async function adminLogin(){
+ if(!sb)return notice('adminNotice','Supabase belum dikonfigurasi.',true);
+ try{const {error}=await sb.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});if(error)throw error;await checkAdmin()}catch(e){notice('adminNotice','Login gagal: '+e.message,true)}
+}
+async function checkAdmin(){
+ if(!sb)return;
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){$('adminLogin').classList.remove('hidden');$('adminPanel').classList.add('hidden');return}
+ const {data,error}=await sb.rpc('is_tewe_admin');
+ if(error||data!==true){$('adminLogin').classList.remove('hidden');$('adminPanel').classList.add('hidden');notice('adminNotice','Akun berhasil login, tetapi belum terdaftar sebagai admin. Tambahkan UUID akun ke tabel tewe_admins melalui SQL Editor.',true);return}
+ $('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');await loadAdmin();await loadAdminGuilds();
+}
+async function loadAdmin(){
+ $('adminList').textContent='Memuat data...';
+ const {data,error}=await sb.from('profiles').select('id,display_name,minecraft_username,platform,device,registration_status,whitelist_status,created_at').order('created_at',{ascending:false});
+ if(error){$('adminList').textContent='Gagal memuat: '+error.message;return}
+ $('adminList').innerHTML=data.length?data.map(p=>`<div class="card"><div class="row"><div><b>${esc(p.display_name)}</b><div class="muted">@${esc(p.minecraft_username)}</div><div class="muted">${esc(p.platform)}${p.device?' · '+esc(p.device):''}</div></div><span class="badge ${p.registration_status==='pending'?'pending':p.registration_status==='rejected'?'rejected':''}">${regLabel(p.registration_status)}</span></div><div class="grid section"><div><label>Status pendaftaran</label><select id="reg-${p.id}"><option value="pending" ${p.registration_status==='pending'?'selected':''}>Menunggu</option><option value="approved" ${p.registration_status==='approved'?'selected':''}>Diterima</option><option value="rejected" ${p.registration_status==='rejected'?'selected':''}>Ditolak</option></select></div><div><label>Status whitelist</label><select id="wl-${p.id}"><option value="not_processed" ${p.whitelist_status==='not_processed'?'selected':''}>Belum diproses</option><option value="active" ${p.whitelist_status==='active'?'selected':''}>Aktif</option></select></div></div><button class="small" onclick="savePlayer('${p.id}')">Simpan status</button><span id="saved-${p.id}" class="muted"></span></div>`).join(''):'<p class="muted">Belum ada pendaftar.</p>';
+}
+function regLabel(s){return s==='approved'?'Diterima':s==='rejected'?'Ditolak':'Menunggu'}
+async function savePlayer(id){
+ const registration_status=$('reg-'+id).value,whitelist_status=$('wl-'+id).value;
+ const {error}=await sb.from('profiles').update({registration_status,whitelist_status}).eq('id',id);
+ if(error){$('saved-'+id).textContent='Gagal: '+error.message;return}
+ $('saved-'+id).textContent='Tersimpan.';await loadPlayers();
+}
+async function adminLogout(){await sb.auth.signOut();$('adminLogin').classList.remove('hidden');$('adminPanel').classList.add('hidden')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+if(sb){loadPlayers();}else{notice('registerNotice','Mode setup: isi URL dan Publishable Key Supabase di file ini.',true)}
+</script>
+</body></html>
