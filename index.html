@@ -122,8 +122,8 @@ async function loadGuilds(){
     user_id,
     rank,
     profiles(
-      displayname,
-      "minecraft username"
+      display_name,
+      "minecraft_username"
     )
   )
 `)
@@ -136,8 +136,8 @@ async function loadGuilds(){
   const memberRows=canManage?`<div class="section"><b>Anggota guild</b>${members.map(m=>`
 <div class="row">
  <div>
-  <b>${esc(m.profiles?.displayname || 'Nama tidak ditemukan')}</b>
-  <div class="muted">@${esc(m.profiles?.['minecraft username'] || '-')}</div>
+  <b>${esc(m.profiles?.display_name || 'Nama tidak ditemukan')}</b>
+  <div class="muted">@${esc(m.profiles?.minecraft_username || '-')}</div>
   <span class="badge">${m.rank==='master'?'👑 Master':'Member'}</span>
  </div>
  ${m.rank!=='master'?`<button class="small ghost" onclick="removeGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}
