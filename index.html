@@ -112,13 +112,36 @@ async function loadGuilds(){
  if(!sb){$('guildList').innerHTML='<p class="muted">Supabase belum dikonfigurasi.</p>';return}
  const {data:{session}}=await sb.auth.getSession();
  const uid=session?.user?.id;
- const {data,error}=await sb.from('guilds').select('id,name,emblem,created_at,guild_members(user_id,rank)').order('created_at',{ascending:false});
+ const {data,error}=await sb.from('guilds')
+.select(`
+  id,
+  name,
+  emblem,
+  created_at,
+  guild_members(
+    user_id,
+    rank,
+    profiles(
+      displayname,
+      "minecraft username"
+    )
+  )
+`)
+.order('created_at',{ascending:false});
  if(error){$('guildList').textContent=error.message;return}
  $('guildList').innerHTML=data.length?data.map(g=>{
   const members=g.guild_members||[];
   const myRank=members.find(m=>m.user_id===uid)?.rank;
   const canManage=myRank==='master';
-  const memberRows=canManage?`<div class="section"><b>Anggota guild</b>${members.map(m=>`<div class="row"><span class="muted">${m.rank==='master'?'👑 Master':'Member'} · ${esc(m.user_id===uid?'Kamu':m.user_id.slice(0,8)+'…')}</span>${m.rank!=='master'?`<button class="small ghost" onclick="removeGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}</div>`).join('')}</div>`:'';
+  const memberRows=canManage?`<div class="section"><b>Anggota guild</b>${members.map(m=>`
+<div class="row">
+ <div>
+  <b>${esc(m.profiles?.displayname || 'Nama tidak ditemukan')}</b>
+  <div class="muted">@${esc(m.profiles?.['minecraft username'] || '-')}</div>
+  <span class="badge">${m.rank==='master'?'👑 Master':'Member'}</span>
+ </div>
+ ${m.rank!=='master'?`<button class="small ghost" onclick="removeGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}
+</div>`).join('')}</div>`:'';
   const manage=canManage?`<div class="actions section"><button class="small" onclick="editGuild('${g.id}','${esc(g.name)}','${esc(g.emblem||'⚔️')}')">Edit Guild</button><button class="small ghost" onclick="toggleGuildMembers('${g.id}')">Kelola Anggota</button></div><div id="members-${g.id}" class="hidden">${memberRows}</div>`:'';
   return `<div class="card"><div class="row"><div><b>${esc(g.emblem||'⚔️')} ${esc(g.name)}</b><p class="muted">${members.length} anggota ${canManage?'· Kamu Master':''}</p></div><button onclick="joinGuild('${g.id}')">Gabung</button></div>${manage}</div>`;
  }).join(''):'<p class="muted">Belum ada guild.</p>';
@@ -136,9 +159,17 @@ async function removeGuildMember(guildId,userId){
 }
 async function loadAdminGuilds(){
  const box=$('adminGuildList');if(!box)return;
- const {data,error}=await sb.from('guilds').select('id,name,emblem,guild_members(user_id,rank)').order('name');
+ const {data,error}=await sb.from('guilds').select('id,name,emblem,guild_members(user_id,rank,profiles(display_name,minecraft_username))').order('name');
  if(error){box.textContent='Gagal memuat guild: '+error.message;return}
- box.innerHTML=data.length?data.map(g=>`<div class="card"><div class="row"><div><b>${esc(g.emblem||'⚔️')} ${esc(g.name)}</b><div class="muted">${g.guild_members?.length||0} anggota</div></div><div class="actions"><button class="small" onclick="editGuild('${g.id}','${esc(g.name)}','${esc(g.emblem||'⚔️')}')">Edit</button><button class="small ghost" onclick="adminGuildMembers('${g.id}')">Anggota</button><button class="small" style="background:#a94b43;color:white" onclick="adminDeleteGuild('${g.id}','${esc(g.name)}')">Hapus</button></div></div><div id="admin-members-${g.id}" class="hidden section">${(g.guild_members||[]).map(m=>`<div class="row"><span class="muted">${m.rank==='master'?'👑 Master':'Member'} · ${esc(m.user_id.slice(0,8))}…</span>${m.rank!=='master'?`<button class="small ghost" onclick="adminRemoveGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}</div>`).join('')}</div></div>`).join(''):'<p class="muted">Belum ada guild.</p>';
+ box.innerHTML=data.length?data.map(g=>`<div class="card"><div class="row"><div><b>${esc(g.emblem||'⚔️')} ${esc(g.name)}</b><div class="muted">${g.guild_members?.length||0} anggota</div></div><div class="actions"><button class="small" onclick="editGuild('${g.id}','${esc(g.name)}','${esc(g.emblem||'⚔️')}')">Edit</button><button class="small ghost" onclick="adminGuildMembers('${g.id}')">Anggota</button><button class="small" style="background:#a94b43;color:white" onclick="adminDeleteGuild('${g.id}','${esc(g.name)}')">Hapus</button></div></div><div id="admin-members-${g.id}" class="hidden section">${(g.guild_members||[]).map(m=>`
+<div class="row">
+ <div>
+  <b>${esc(m.profiles?.display_name || 'Nama tidak ditemukan')}</b>
+  <div class="muted">@${esc(m.profiles?.minecraft_username || '-')}</div>
+  <span class="badge">${m.rank==='master'?'👑 Master':'Member'}</span>
+ </div>
+ ${m.rank!=='master'?`<button class="small ghost" onclick="adminRemoveGuildMember('${g.id}','${m.user_id}')">Keluarkan</button>`:''}
+</div>`).join('')}</div></div>`).join(''):'<p class="muted">Belum ada guild.</p>';
 }
 function adminGuildMembers(id){$('admin-members-'+id).classList.toggle('hidden')}
 async function adminRemoveGuildMember(guildId,userId){
